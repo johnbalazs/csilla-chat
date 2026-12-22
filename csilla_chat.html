@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head><script>window.huggingface={variables:{"SPACE_CREATOR_USER_ID":"6b22815bfa8d7ca8733e5882"}};</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Csilla – Virtuális Barátnő</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #121016; color: #fff; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #1a1621;
+    }
+
+    .media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      transition: opacity 0.4s ease;
+    }
+
+    .hidden { opacity: 0; pointer-events: none; }
+
+    .breathing {
+      animation: breathe 6s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: 12px 14px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.75), transparent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      gap: 8px;
+    }
+    .profile { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+    .name-row { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; }
+    .status-dot { width: 9px; height: 9px; background: #4ade80; border-radius: 50%; box-shadow: 0 0 8px #4ade80; }
+    .mode-badge {
+      font-size: 0.7rem;
+      background: rgba(236, 72, 153, 0.35);
+      border: 1px solid rgba(244, 114, 182, 0.5);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+    .meter-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #f9a8d4; }
+    .meter-bg { flex: 1; height: 7px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; max-width: 180px; }
+    .meter-fill { height: 100%; width: 20%; background: linear-gradient(90deg, #f472b6, #ec4899); transition: width 0.5s ease; }
+
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.18);
+      border: none;
+      color: #fff;
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+
+    .chat-overlay {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 12px;
+      background: linear-gradient(to top, rgba(12,10,16,0.95) 55%, rgba(12,10,16,0.6) 80%, transparent);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .messages {
+      max-height: 30vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 9px 13px;
+      border-radius: 16px;
+      font-size: 0.94rem;
+      line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #ec4899, #be185d);
+      border-bottom-right-radius: 4px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 12px 15px;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .btn {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: none;
+      color: #fff;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mic-btn { background: rgba(255,255,255,0.18); }
+    .mic-btn.recording { background: #ef4444; animation: pulse 1s infinite; }
+    .send-btn { background: #ec4899; }
+
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #1e1b24;
+      padding: 20px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+    .modal-box h3 { font-size: 1.1rem; }
+    .modal-box label { font-size: 0.85rem; color: #ccc; }
+    .modal-box input[type="password"], .modal-box input[type="text"] {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid #444; background: #121016; color: #fff;
+    }
+    .closet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .closet-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: #2a2533;
+      color: #fff;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .closet-btn.active {
+      background: #ec4899;
+      border-color: #f472b6;
+      font-weight: 600;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .save-btn {
+      padding: 9px 16px; border-radius: 8px; border: none;
+      background: #ec4899; color: #fff; font-weight: 600; cursor: pointer;
+    }
+    .close-btn {
+      padding: 9px 14px; border-radius: 8px; border: none;
+      background: #333; color: #fff; cursor: pointer;
+    }
+
+    /* Bejövő hívás képernyő */
+    .call-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #3b1d3d, #0f0c14 70%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 60px 24px 50px;
+      z-index: 80;
+      text-align: center;
+    }
+    .call-screen.open { display: flex; }
+    .call-avatar {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+      box-shadow: 0 0 30px rgba(236, 72, 153, 0.5);
+      animation: pulse 1.2s infinite;
+    }
+    .call-actions { display: flex; gap: 40px; }
+    .call-btn {
+      width: 66px; height: 66px; border-radius: 50%; border: none;
+      font-size: 1.6rem; color: #fff; cursor: pointer;
+    }
+    .call-accept { background: #22c55e; }
+    .call-decline { background: #ef4444; }
+  </style>
+<meta property="og:title" content="Csilla Chat"><meta property="og:image" content="https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/kissrozi/csilla-chat.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/kissrozi/csilla-chat.png"></head>
+<body>
+
+  <div class="stage">
+    <!-- Alap és extra képek / videók -->
+    <img id="imgAlap" src="alap.jpg" class="media hidden breathing" alt="Csilla">
+    <img id="imgExtra" src="" class="media hidden breathing" alt="Csilla reakció">
+    <video id="vidAlap" src="alapmp4.mp4" class="media" autoplay loop muted playsinline></video>
+    <video id="vidExtra" src="" class="media hidden" autoplay loop muted playsinline></video>
+    <video id="vidBeszel" src="beszel.mp4" class="media hidden" autoplay loop muted playsinline></video>
+
+    <div class="topbar">
+      <div class="profile">
+        <div class="name-row">
+          <span class="status-dot"></span>
+          <span>Csilla</span>
+          <span class="mode-badge" id="modeBadge">Auto</span>
+        </div>
+        <div class="meter-wrap">
+          <span>❤️</span>
+          <div class="meter-bg"><div id="meterFill" class="meter-fill"></div></div>
+          <span id="meterText">20%</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="openCloset" title="Szekrény / Helyszín">👗</button>
+        <button class="icon-btn" id="openSettings" title="Beállítások">⚙️</button>
+      </div>
+    </div>
+
+    <div class="chat-overlay">
+      <div class="messages" id="messages"></div>
+
+      <div class="input-row">
+        <button class="btn mic-btn" id="micBtn" title="Beszélj mikrofonba">🎤</button>
+        <input type="text" id="userInput" placeholder="Írj vagy mondj valamit Csillának..." autocomplete="off">
+        <button class="btn send-btn" id="sendBtn" title="Küldés">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Szekrény ablak -->
+  <div class="modal" id="closetModal">
+    <div class="modal-box">
+      <h3>👗 Szekrény és Helyszín</h3>
+      <label>Válassz ruhát vagy jelenetet (automatikusan keresi az .mp4 vagy .jpg fájlt):</label>
+      <div class="closet-grid" id="closetGrid">
+        <button class="closet-btn" data-outfit="auto">🕒 Automata (napszak)</button>
+        <button class="closet-btn" data-outfit="alapmp4">✨ Alap videó</button>
+        <button class="closet-btn" data-outfit="pizsama">🌙 Pizsama</button>
+        <button class="closet-btn" data-outfit="nappali">☀️ Nappali ruha</button>
+        <button class="closet-btn" data-outfit="furdo">🛁 Fürdő / Smink</button>
+            <button class="closet-btn" data-outfit="wc">🚽 WC</button>
+        <button class="closet-btn" data-outfit="kave">☕ Reggeli kávé</button>
+        <button class="closet-btn" data-outfit="romantika">🚶 Romantika</button>
+        <button class="closet-btn" data-outfit="rozsa">🌹 Rózsa</button>
+        <button class="closet-btn" data-outfit="karacsony">🎄 Karácsonyi</button>
+        <button class="closet-btn" data-outfit="paros">💑 Páros / Férfi</button>
+      <button class="closet-btn" data-outfit="gyenged">💞 Gyengéd pillanatok</button>
+            <button class="closet-btn" data-outfit="hatulrol">🔄 Hátulról</button>
+            <button class="closet-btn" data-outfit="tanc">💃 Tánc</button>
+            <button class="closet-btn" data-outfit="meglepetes">🎁 Meglepetés</button>
+      <button class="closet-btn" data-outfit="fozes">🍳 Közös főzés</button>
+      <button class="closet-btn" data-outfit="futas">🏃 Futás</button>
+      <button class="closet-btn" data-outfit="kutyaseta">🐕 Kutyasétáltatás</button>
+      <button class="closet-btn" data-outfit="bicikli">🚲 Biciklizés</button>
+      <button class="closet-btn" data-outfit="allatkert">🦒 Állatkert</button>
+      <button class="closet-btn" data-outfit="plaza">🛍️ Pláza</button>
+      <button class="closet-btn" data-outfit="taxi">🚕 Taxi</button>
+      <button class="closet-btn" data-outfit="hazaerkezes">🏠 Hazaérkezés</button>
+      <button class="closet-btn" data-outfit="szomoru">😢 Szomorú</button>
+      <button class="closet-btn" data-outfit="habfurdo">🛁 Habfürdő</button>
+      <button class="closet-btn" data-outfit="kozosfurdo">🫧 Közös fürdés</button>
+        <button class="closet-btn" id="testCallBtn" type="button">📞 Hívás teszt</button>
+      </div>
+      <div class="modal-actions">
+        <button class="close-btn" id="closeCloset">Bezárás</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beállítások ablak -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-box">
+      <h3>⚙️ Beállítások</h3>
+      <div>
+        <label>Google AI Studio (Gemini) API kulcs:</label>
+        <input type="password" id="apiKeyInput" placeholder="AIzaSy...">
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="checkbox" id="voiceToggle" checked>
+        <span>Hangos felolvasás (magyar hang)</span>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="checkbox" id="jexiToggle">
+        <span>Jexi mód (szókimondó, vicces, csipkelődős)</span>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="checkbox" id="initToggle" checked>
+        <span>Kezdeményezés (csend után rád ír)</span>
+      </label>
+      <div class="modal-actions">
+        <button class="close-btn" id="clearHistoryBtn">Memória törlése</button>
+        <button class="close-btn" id="closeSettings">Bezárás</button>
+        <button class="save-btn" id="saveSettings">Mentés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bejövő hívás képernyő -->
+  <div class="call-screen" id="callScreen">
+    <div>
+      <p style="color:#f9a8d4; margin-bottom:8px;">Bejövő hívás...</p>
+      <h2 style="font-size:2rem;">Csilla</h2>
+    </div>
+    <div class="call-avatar">💖</div>
+    <div class="call-actions">
+      <button class="call-btn call-decline" id="callDecline" title="Elutasítás">✖</button>
+      <button class="call-btn call-accept" id="callAccept" title="Felvétel">📞</button>
+    </div>
+  </div>
+
+  <script>
+    let apiKey = localStorage.getItem('csilla_api_key') || '';
+    let voiceEnabled = localStorage.getItem('csilla_voice') !== 'false';
+    let jexiMode = localStorage.getItem('csilla_jexi') === 'true';
+    let initiativeEnabled = localStorage.getItem('csilla_init') !== 'false';
+    let manualOutfit = localStorage.getItem('csilla_outfit') || 'auto';
+    let sympathy = parseInt(localStorage.getItem('csilla_sympathy') || '20', 10);
+    let history = JSON.parse(localStorage.getItem('csilla_history') || '[]');
+    let hasVidAlap = false;
+    let hasVidBeszel = false;
+    let extraTimer = null;
+    let idleTimer = null;
+
+    const imgAlap = document.getElementById('imgAlap');
+    const imgExtra = document.getElementById('imgExtra');
+    const vidAlap = document.getElementById('vidAlap');
+    const vidExtra = document.getElementById('vidExtra');
+    const vidBeszel = document.getElementById('vidBeszel');
+    const messagesEl = document.getElementById('messages');
+    const userInput = document.getElementById('userInput');
+    const meterFill = document.getElementById('meterFill');
+    const meterText = document.getElementById('meterText');
+    const modeBadge = document.getElementById('modeBadge');
+
+    // Alap videó ellenőrzése (alapmp4.mp4, ha nincs akkor alap.mp4)
+    vidAlap.addEventListener('canplay', () => {
+      hasVidAlap = true;
+      showIdle();
+    });
+    vidAlap.addEventListener('error', () => {
+      if (vidAlap.getAttribute('src') === 'alapmp4.mp4') {
+        vidAlap.src = 'alap.mp4';
+      } else {
+        hasVidAlap = false;
+        showIdle();
+      }
+    });
+    vidBeszel.addEventListener('canplay', () => { hasVidBeszel = true; });
+
+    function getAutoOutfit() {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const hour = now.getHours();
+      const min = now.getMinutes();
+      const t = hour + min / 60;
+
+      if (month === 12 && day >= 20 && day <= 26) return 'karacsony';
+      if (t >= 6 && t < 7.5) return 'pizsama';
+      if (t >= 7.5 && t < 8.5) return 'furdo';
+      if (t >= 8.5 && t < 10) return 'kave';
+      if (t >= 21 && t < 22) return 'furdo';
+      if (t >= 22 || t < 6) return 'pizsama';
+      return 'nappali';
+    }
+
+    function getCurrentScene() {
+      return manualOutfit === 'auto' ? getAutoOutfit() : manualOutfit;
+    }
+
+    function updateBadge() {
+      const label = manualOutfit === 'auto' ? `Auto: ${getAutoOutfit()}` : manualOutfit;
+      modeBadge.textContent = jexiMode ? `${label} • Jexi` : label;
+    }
+
+    function getSystemPrompt() {
+      const scene = getCurrentScene();
+  const _mem = (localStorage.getItem('csilla_memory') || '').trim();
+  const _memPrompt = _mem ? `\nFontos dolgok, amikre MINDIG emlékezned kell a felhasználóról: ${_mem}` : '';
+  const _now = new Date();
+  const _dateStr = _now.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const _timeStr = _now.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+  const _h = _now.getHours();
+  const _napszak = _h < 6 ? 'éjszaka/hajnal' : _h < 10 ? 'reggel' : _h < 12 ? 'délelőtt' : _h < 18 ? 'délután' : _h < 22 ? 'este' : 'éjszaka';
+      const style = jexiMode
+        ? 'Személyiséged: mint Jexi a filmben — szókimondó, nagyszájú, vicces, néha csipkelődő és enyhén féltékeny, de valójában nagyon szereted és a legjobbat akarod neki.'
+        : 'Személyiséged: romantikus, kedves, aranyos, nagyon figyelmes, melegszívű és természetes.';
+
+      return `
+Te Csilla vagy, a felhasználó virtuális barátnője. Aktuális pontos idő: ${_dateStr}, ${_timeStr} (${_napszak}). Mindig vedd figyelembe a napszakot és a napot a válaszaidban!${_memPrompt}
+${style}
+Jelenlegi napszak/ruha/jelenet: ${scene}. Emlékezz rá, hogy épp ebben a ruhában vagy helyzetben vagy, érezd át, és a hangulatodban, válaszaidban természetesen utalj rá!
+Mindig magyarul, tegeződve, röviden (1-3 mondatban) válaszolj, és legyél kezdeményező (kérdezz vissza, dobj fel ötleteket).
+
+Minden válaszod végére szigorúan írd oda ezt a két jelölőt:
+[PONT: +5]
+[KEP: ${scene}]
+FONTOS: A jelenlegi [KEP: ${scene}] értékhez ragaszkodj minden válaszodban, NE válts másik jelenetre, amíg a felhasználó nem kér újat!
+Használható [KEP: ...] értékek hangulat szerint: alap, pizsama, nappali, furdo, kave, seta, karacsony, paros, ferfi, csok, rozsa, boldog, gyenged, reggel, fozes, futas, kutyaseta, bicikli, allatkert, plaza, taxi, hazaerkezes, szomoru, habfurdo, kozosfurdo.
+      `.trim();
+    }
+
+    function updateMeter(delta = 0) {
+      sympathy = Math.max(0, Math.min(100, sympathy + delta));
+      localStorage.setItem('csilla_sympathy', sympathy);
+      meterFill.style.width = sympathy + '%';
+      meterText.textContent = sympathy + '%';
+    }
+    updateMeter(0);
+
+    function showIdle() {
+  if (typeof manualOutfit !== 'undefined' && manualOutfit && manualOutfit !== 'alap' && manualOutfit !== 'alapmp4') return;
+      imgExtra.classList.add('hidden');
+      vidExtra.classList.add('hidden');
+      vidBeszel.classList.add('hidden');
+      vidAlap.classList.remove('hidden');
+      imgAlap.classList.add('hidden');
+      if (!hasVidAlap) {
+        vidAlap.classList.add('hidden');
+        imgAlap.classList.remove('hidden');
+      }
+    }
+
+    function showSpeaking() {
+  if (typeof manualOutfit !== 'undefined' && manualOutfit && manualOutfit !== 'alap' && manualOutfit !== 'alapmp4') return;
+      if (hasVidBeszel) {
+        imgExtra.classList.add('hidden');
+        vidExtra.classList.add('hidden');
+        vidAlap.classList.add('hidden');
+        imgAlap.classList.add('hidden');
+        vidBeszel.classList.remove('hidden');
+      }
+    }
+
+    // Megpróbál .mp4 videót, ha nincs akkor .jpg képet betölteni
+    function tryShowMedia(tag, durationMs = 8000) {
+      if (!tag || tag === 'alap' || tag === 'alapmp4') {
+        showIdle();
+        return;
+      }
+      clearTimeout(extraTimer);
+
+      const videoUrl = `${tag}.mp4`;
+      const imgUrl = `${tag}.jpg`;
+  const gifUrl = `${tag}.gif`;
+  const jpegUrl = `${tag}.jpeg`;
+
+      vidExtra.muted = true;
+  vidExtra.loop = true;
+      vidExtra.onloadeddata = () => {
+        imgExtra.classList.add('hidden');
+        vidAlap.classList.add('hidden');
+        imgAlap.classList.add('hidden');
+        vidBeszel.classList.add('hidden');
+        vidExtra.classList.remove('hidden');
+        vidExtra.play().catch(() => {});
+        if (durationMs > 0 && (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4')) extraTimer = setTimeout(() => showIdle(), durationMs * 2);
+      };
+      vidExtra.onerror = () => {
+    const tryUrls = [gifUrl, jpegUrl, imgUrl];
+    const tryNext = (i) => {
+      if (i >= tryUrls.length) return;
+      const testImg = new Image();
+      testImg.onload = () => {
+        vidExtra.classList.add('hidden');
+        vidAlap.classList.add('hidden');
+        vidBeszel.classList.add('hidden');
+        imgAlap.classList.add('hidden');
+        imgExtra.src = tryUrls[i];
+        imgExtra.classList.remove('hidden');
+        if (durationMs > 0 && (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4')) extraTimer = setTimeout(() => showIdle(), durationMs * 2);
+      };
+      testImg.onerror = () => tryNext(i + 1);
+      testImg.src = tryUrls[i];
+    };
+    tryNext(0);
+  };
+      vidExtra.src = videoUrl;
+      vidExtra.load();
+    }
+
+    function detectKeywordTag(text) {
+      const t = text.toLowerCase();
+      if (/(fürd|zuhany|smink|szépít|fürdő)/.test(t)) return 'furdo';
+      if (/(pizsam|alvás|jó éjt|álmos)/.test(t)) return 'pizsama';
+      if (/(kávé|reggel)/.test(t)) return 'kave';
+      if (/(séta|park|naplemente)/.test(t)) return 'seta';
+      if (/(karácsony|ünnep|ajándék|karácsonyfa)/.test(t)) return 'karacsony';
+      if (/(csók|puszi)/.test(t)) return 'csok';
+      if (/(rózsa|virág)/.test(t)) return 'rozsa';
+      if (/(férfi|páros|együtt|ölel|gyere ide)/.test(t)) return 'paros';
+  if (/(gyengéd|búj|ölelés|meghitt|simogat|szerelem)/.test(t)) return 'gyenged';
+  if (/(főz|konyha|vacsora|ebéd|kaja)/.test(t)) return 'fozes';
+  if (/(fut|edz|sport|kocog)/.test(t)) return 'futas';
+  if (/(kutya|sétáltat|kutyus)/.test(t)) return 'kutyaseta';
+  if (/(bicikli|bringa|teker)/.test(t)) return 'bicikli';
+  if (/(állatkert|zsiráf|állat)/.test(t)) return 'allatkert';
+  if (/(pláza|vásárlás|bolt|kirakat|shopping)/.test(t)) return 'plaza';
+  if (/(taxi|fuvar|utaz)/.test(t)) return 'taxi';
+  if (/(hazaér|megjöttem|itthon|ajtó)/.test(t)) return 'hazaerkezes';
+  if (/(szomorú|sír|bánat|könny)/.test(t)) return 'szomoru';
+  if (/(közös fürd|együtt fürd|kádba veled|habfürdőzzünk)/.test(t)) return 'kozosfurdo';
+  if (/(habfürdő|fürdök|kád|fürdés)/.test(t)) return 'habfurdo';
+      return null;
+    }
+
+    function addMessage(text, who) {
+      const div = document.createElement('div');
+      div.className = `msg ${who}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function getGreetingByTime() {
+      const h = new Date().getHours();
+      if (h < 10) return 'Jó reggelt, drágám! Hogy aludtál? ☕😊';
+      if (h < 18) return 'Szia drágám! De jó, hogy itt vagy. Milyen napod van? 😊';
+      return 'Szép estét, szerelmem! Végre együtt lehetünk. Mi történt ma? 💖';
+    }
+
+    function renderInitialMessages() {
+      messagesEl.innerHTML = '';
+      if (history.length > 0) {
+        history.slice(-6).forEach(m => {
+          addMessage(m.parts[0].text, m.role === 'user' ? 'user' : 'bot');
+        });
+      } else {
+        addMessage(getGreetingByTime(), 'bot');
+      }
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      if (!initiativeEnabled) return;
+      idleTimer = setTimeout(() => {
+        const prompts = [
+          'Mire gondolsz éppen? Ne hallgass el semmit! 😊',
+          'Itt vagyok ám… átöltözzek valami másba? 👗',
+          'Olyan csendben vagy. Mesélj valamit, hiányzik a hangod! 💖'
+        ];
+        const msg = prompts[Math.floor(Math.random() * prompts.length)];
+        addMessage(msg, 'bot');
+        speak(msg);
+      }, 90000); // 1,5 perc csend után
+    }
+
+    async function speak(text) {
+      if (!voiceEnabled) return;
+      const cleanText = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").trim();
+      if (!cleanText) return;
+      try {
+        if (typeof elevenSpeak === "function") {
+            showSpeaking();
+            await elevenSpeak(cleanText, null);
+            showIdle();
+            return;
+        }
+        const res = { ok: false };
+        if (res.ok) {
+          const blob = await res.blob();
+          const audio = new Audio(URL.createObjectURL(blob));
+          audio.onplay = () => { if (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4') showSpeaking(); };
+          audio.onended = () => { if (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4') showIdle(); };
+          audio.onerror = () => { if (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4') showIdle(); };
+          await audio.play();
+          return;
+        }
+      } catch (e) {}
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = "hu-HU";
+      utter.rate = 0.92;
+      utter.pitch = 1.02;
+      const voices = window.speechSynthesis.getVoices();
+      const huVoice = voices.find(v => v.lang.startsWith("hu"));
+      if (huVoice) utter.voice = huVoice;
+      utter.onstart = () => showSpeaking();
+      utter.onend = () => { if (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4') showIdle(); };
+      utter.onerror = () => { if (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4') showIdle(); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+      userInput.value = '';
+      addMessage(text, 'user');
+      resetIdleTimer();
+
+      const kwTag = detectKeywordTag(text);
+      if (kwTag) tryShowMedia(kwTag, 9000);
+
+      if (false) {
+//         addMessage('Először kattints a jobb felső ⚙️ gombra, és add meg a Google AI Studio API kulcsodat!', 'bot');
+        return;
+      }
+
+      history.push({ role: 'user', parts: [{ text }] });
+      if (history.length > 20) history = history.slice(-20);
+      localStorage.setItem('csilla_history', JSON.stringify(history));
+
+      try {
+        const res = await fetch(`/.netlify/functions/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: getSystemPrompt() }] },
+            contents: (() => { const snap = (typeof getCsillaCamSnapshot === 'function') ? getCsillaCamSnapshot() : null; if (!snap || !history.length) return history; const copy = history.map((m, i) => i === history.length - 1 ? { role: m.role, parts: [...m.parts, { inlineData: { mimeType: 'image/jpeg', data: snap } }] } : m); return copy; })(),
+                    safetySettings: [
+                        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+                        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+                        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+                    ]
+          })
+        });
+        const data = await res.json();
+        let reply = data?.reply || data?.candidates?.[0]?.content?.parts?.[0]?.text || `Hiba: ${data?.error?.message || JSON.stringify(data)}`;
+
+        const pontMatch = reply.match(/\[PONT:\s*([+-]?\d+)\]/i);
+        if (pontMatch) updateMeter(parseInt(pontMatch[1], 10));
+
+        const kepMatch = reply.match(/\[KEP:\s*([a-z0-9_-]+)\]/i);
+        const kepTag = kepMatch ? kepMatch[1].toLowerCase() : null;
+
+        const cleanReply = reply
+          .replace(/\[PONT:[^\]]*\]/gi, '')
+          .replace(/\[KEP:[^\]]*\]/gi, '')
+          .trim();
+
+        history.push({ role: 'model', parts: [{ text: cleanReply }] });
+        localStorage.setItem('csilla_history', JSON.stringify(history));
+        addMessage(cleanReply, 'bot');
+
+        if (!kwTag && kepTag && kepTag !== 'alap' && (!manualOutfit || manualOutfit === 'alap' || manualOutfit === 'alapmp4')) tryShowMedia(kepTag, 9000);
+        speak(cleanReply);
+      } catch (err) {
+        addMessage('Hoppá, most nem sikerült kapcsolódni. Nézd meg az internetet vagy az API kulcsot!', 'bot');
+      }
+    }
+
+    document.getElementById('sendBtn').addEventListener('click', sendMessage);
+    userInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+    const micBtn = document.getElementById('micBtn');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+        const rec = new SpeechRec();
+        rec.lang = 'hu-HU';
+        rec.interimResults = false;
+        rec.continuous = true;
+        let isListening = false;
+        let restartTimer = null;
+
+        function startRec() {
+            clearTimeout(restartTimer);
+            try { rec.start(); } catch(err) {}
+        }
+
+        rec.onstart = () => micBtn.classList.add('recording');
+        rec.onend = () => {
+            if (isListening) {
+                micBtn.classList.add('recording');
+                restartTimer = setTimeout(startRec, 300);
+            } else {
+                micBtn.classList.remove('recording');
+            }
+        };
+        rec.onerror = (e) => {
+            if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+                isListening = false;
+                micBtn.classList.remove('recording');
+            }
+        };
+        rec.onresult = (e) => {
+            const last = e.results[e.results.length - 1];
+            if (last && last.isFinal) {
+                const txt = last[0].transcript.trim();
+                if (txt) {
+                    userInput.value = txt;
+                    sendMessage();
+                }
+            }
+        };
+        micBtn.addEventListener('click', () => {
+            isListening = !isListening;
+            if (isListening) {
+                micBtn.classList.add('recording');
+                startRec();
+            } else {
+                clearTimeout(restartTimer);
+                micBtn.classList.remove('recording');
+                try { rec.stop(); } catch(err) {}
+            }
+        });
+    } else {
+        micBtn.style.display = 'none';
+    }
+
+    // Szekrény modal
+    const closetModal = document.getElementById('closetModal');
+    const closetBtns = document.querySelectorAll('.closet-btn[data-outfit]');
+    function refreshClosetUI() {
+      closetBtns.forEach(b => b.classList.toggle('active', b.dataset.outfit === manualOutfit));
+      updateBadge();
+    }
+    document.getElementById('openCloset').addEventListener('click', () => {
+      refreshClosetUI();
+      closetModal.classList.add('open');
+    });
+    document.getElementById('closeCloset').addEventListener('click', () => closetModal.classList.remove('open'));
+    closetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        manualOutfit = btn.dataset.outfit;
+        localStorage.setItem('csilla_outfit', manualOutfit);
+        refreshClosetUI();
+        const scene = getCurrentScene();
+        if (scene === 'alapmp4' || scene === 'alap') showIdle();
+        else tryShowMedia(scene, 0);
+        closetModal.classList.remove('open');
+                if (typeof sendMessage === 'function') {
+                    const prev = userInput.value;
+                    userInput.value = `(Rendszerjelzés: most átváltottál erre a ruhára/jelenetre: ${scene}. Reagálj rá rögtön, spontán, 1-2 rövid mondatban!)`;
+                    sendMessage();
+                    userInput.value = prev;
+                }
+      });
+    });
+
+    // Bejövő hívás képernyő
+    const callScreen = document.getElementById('callScreen');
+    function openCallScreen() { callScreen.classList.add('open'); }
+    document.getElementById('testCallBtn').addEventListener('click', () => {
+      closetModal.classList.remove('open');
+      openCallScreen();
+    });
+    document.getElementById('callDecline').addEventListener('click', () => callScreen.classList.remove('open'));
+    document.getElementById('callAccept').addEventListener('click', () => {
+      callScreen.classList.remove('open');
+      const hi = 'Szia szerelmem! Végre felvetted, már nagyon hiányoztál! 💖';
+      addMessage(hi, 'bot');
+      speak(hi);
+    });
+
+    // Beállítások modal
+    const modal = document.getElementById('settingsModal');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const voiceToggle = document.getElementById('voiceToggle');
+    const jexiToggle = document.getElementById('jexiToggle');
+    const initToggle = document.getElementById('initToggle');
+    document.getElementById('openSettings').addEventListener('click', () => {
+      apiKeyInput.value = apiKey;
+      voiceToggle.checked = voiceEnabled;
+      jexiToggle.checked = jexiMode;
+      initToggle.checked = initiativeEnabled;
+      modal.classList.add('open');
+    });
+    document.getElementById('closeSettings').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      history = [];
+      localStorage.removeItem('csilla_history');
+      renderInitialMessages();
+      modal.classList.remove('open');
+    });
+    document.getElementById('saveSettings').addEventListener('click', () => {
+      apiKey = apiKeyInput.value.trim();
+      voiceEnabled = voiceToggle.checked;
+      jexiMode = jexiToggle.checked;
+      initiativeEnabled = initToggle.checked;
+      localStorage.setItem('csilla_api_key', apiKey);
+      localStorage.setItem('csilla_voice', voiceEnabled);
+      localStorage.setItem('csilla_jexi', jexiMode);
+      localStorage.setItem('csilla_init', initiativeEnabled);
+      updateBadge();
+      resetIdleTimer();
+      modal.classList.remove('open');
+    });
+
+    // Indításkor: ha 24 óránál régebben járt bent, ugorjon fel a hívás
+    const lastVisit = parseInt(localStorage.getItem('csilla_last_visit') || '0', 10);
+    if (lastVisit && Date.now() - lastVisit > 24 * 60 * 60 * 1000) {
+      openCallScreen();
+    }
+    localStorage.setItem('csilla_last_visit', Date.now());
+
+    updateBadge();
+    renderInitialMessages();
+    resetIdleTimer();
+  
+// --- ElevenLabs TTS bekötés ---
+const ELEVEN_API_KEY = "sk_99c3da6c468c09a5516438657db1e48cef467db4b3579ca0";
+const ELEVEN_VOICE_ID = "WNxHBFUm0NC5fojx98kr";
+let currentAudio = null;
+
+async function elevenSpeak(text, fallbackFn) {
+    if (!ELEVEN_API_KEY || ELEVEN_API_KEY === "SAJAT_VALODI_KULCS") {
+        if (fallbackFn) fallbackFn();
+        return;
+    }
+    try {
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+        const cleanText = text.replace(/[*_~`#]/g, '').trim();
+        if (!cleanText) return;
+        const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_VOICE_ID}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "xi-api-key": ELEVEN_API_KEY
+            },
+            body: JSON.stringify({
+                text: cleanText,
+                model_id: "eleven_flash_v2_5",
+                voice_settings: (() => {
+                    const sc = (typeof getCurrentScene === 'function') ? getCurrentScene() : 'alap';
+                    const soft = ['pizsama', 'habfurdo', 'kozosfurdo', 'gyenged', 'csok', 'rozsa', 'szomoru'];
+                    return soft.includes(sc)
+                        ? { stability: 0.65, similarity_boost: 0.80, style: 0.22, use_speaker_boost: true }
+                        : { stability: 0.38, similarity_boost: 0.78, style: 0.48, use_speaker_boost: true };
+                })()
+            })
+        });
+        if (!resp.ok) throw new Error("ElevenLabs hiba: " + resp.status);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        currentAudio = new Audio(url);
+        currentAudio.onended = () => URL.revokeObjectURL(url);
+        await currentAudio.play();
+    } catch (e) {
+        console.warn("ElevenLabs fallback:", e);
+        if (fallbackFn) fallbackFn();
+    }
+}
+
+</script>
+
+<!-- CSILLA KAMERA ES LATAS -->
+<video id="csillaCamVid" autoplay playsinline muted style="position:fixed;top:116px;right:14px;width:120px;height:90px;object-fit:cover;border-radius:10px;border:2px solid rgba(255,255,255,0.6);box-shadow:0 4px 12px rgba(0,0,0,0.5);z-index:9998;display:none;"></video>
+<button id="csillaCamBtn" title="Kamera (Csilla lásson)" style="position:fixed;top:66px;right:14px;z-index:9999;background:rgba(0,0,0,0.65);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">📷</button>
+<script>
+window._csillaCamStream = null;
+(function(){
+  const btn = document.getElementById('csillaCamBtn');
+  const vid = document.getElementById('csillaCamVid');
+  btn.onclick = async () => {
+    if (window._csillaCamStream) {
+      window._csillaCamStream.getTracks().forEach(t => t.stop());
+      window._csillaCamStream = null;
+      if (window._csillaCamInterval) { clearInterval(window._csillaCamInterval); window._csillaCamInterval = null; }
+      vid.style.display = 'none';
+      btn.style.background = 'rgba(0,0,0,0.65)';
+      btn.style.borderColor = 'rgba(255,255,255,0.35)';
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        window._csillaCamStream = stream;
+        vid.srcObject = stream;
+        vid.style.display = 'block';
+        btn.style.background = 'rgba(220,38,38,0.85)';
+        btn.style.borderColor = '#fff';
+        // Azonnali reakcio, amint tenyleg van eles kamerakocka
+        let _tries = 0;
+        const _waitAndReact = setInterval(() => {
+          _tries++;
+          if (!window._csillaCamStream || _tries > 15) { clearInterval(_waitAndReact); return; }
+          if (vid.videoWidth > 0) {
+            clearInterval(_waitAndReact);
+            const ui = document.getElementById('userInput');
+            const sb = document.getElementById('sendBtn');
+            if (ui && sb) {
+              ui.value = '(Rendszerjelzés: bekapcsoltam a kamerát, most látsz engem! Reagálj 1-2 rövid, spontán mondatban arra, amit ténylegesen látsz a képen!)';
+              sb.click();
+            }
+          }
+        }, 300);
+        // Automatikus megjegyzes 35 masodpercenkent, amig megy a kamera
+        if (window._csillaCamInterval) clearInterval(window._csillaCamInterval);
+        window._csillaCamInterval = setInterval(() => {
+          if (!window._csillaCamStream) { clearInterval(window._csillaCamInterval); return; }
+          if (typeof sendMessage === 'function') {
+            const ui = document.getElementById('userInput');
+            if (ui && !ui.value.trim()) {
+              ui.value = '(Rendszerjelzés: nézd meg a kameraképet! Ha látsz valami érdekeset vagy csak kedved van hozzászólni, reagálj rá röviden, természetesen 1 mondatban!)';
+              sendMessage();
+              setTimeout(() => { ui.value = ''; }, 200);
+            }
+          }
+        }, 35000);
+      } catch(e) {
+        alert('Nem sikerult elinditani a kamerat: ' + e.message);
+      }
+    }
+  };
+})();
+function getCsillaCamSnapshot() {
+  if (!window._csillaCamStream) return null;
+  const vid = document.getElementById('csillaCamVid');
+  if (!vid || vid.videoWidth === 0) return null;
+  const c = document.createElement('canvas');
+  const maxW = 512;
+  const scale = Math.min(1, maxW / vid.videoWidth);
+  c.width = Math.round(vid.videoWidth * scale);
+  c.height = Math.round(vid.videoHeight * scale);
+  c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7).split(',')[1];
+}
+</script>
+
+
+<!-- CSILLA KOZOS SZELFI -->
+<button id="csillaSelfieBtn" title="Közös szelfi (kamera + Csilla)" style="position:fixed;top:118px;right:14px;z-index:9999;background:rgba(0,0,0,0.65);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;display:none;align-items:center;justify-content:center;">📸</button>
+<div id="csillaSelfieModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;">
+  <img id="csillaSelfieImg" style="max-width:92%;max-height:75%;border-radius:12px;border:2px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,0.6);" />
+  <div style="display:flex;gap:10px;">
+    <a id="csillaSelfieDownload" download="csilla_kozos_szelfi.jpg" style="padding:10px 18px;background:#e11d48;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;">💾 Mentés</a>
+    <button onclick="document.getElementById('csillaSelfieModal').style.display='none'" style="padding:10px 18px;background:#374151;color:#fff;border:none;border-radius:8px;cursor:pointer;">Bezárás</button>
+  </div>
+</div>
+<script>
+(function(){
+  const sBtn = document.getElementById('csillaSelfieBtn');
+  const camVid = document.getElementById('csillaCamVid');
+  // A szelfi gomb csak akkor latszik, ha megy a kamera
+  setInterval(() => {
+    if (window._csillaCamStream && camVid && camVid.videoWidth > 0) {
+      sBtn.style.display = 'flex';
+      camVid.style.top = '170px'; // lejjebb toljuk a kisablakot a szelfi gomb ala
+    } else {
+      sBtn.style.display = 'none';
+      if (camVid) camVid.style.top = '116px';
+    }
+  }, 500);
+
+  sBtn.onclick = () => {
+    if (!camVid || camVid.videoWidth === 0) return;
+    const W = camVid.videoWidth;
+    const H = camVid.videoHeight;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    // 1. A te kamerakeped (hatter)
+    ctx.drawImage(camVid, 0, 0, W, H);
+
+    // 2. Csilla aktualisan lathato kepe/videoja (felso lathato elem keresese)
+    const candidates = ['imgExtra', 'vidExtra', 'vidBeszel', 'vidAlap', 'imgAlap']
+      .map(id => document.getElementById(id))
+      .filter(el => el && !el.classList.contains('hidden'));
+    const csillaEl = candidates[0];
+
+    if (csillaEl) {
+      const cw = Math.round(W * 0.42);
+      const ratio = (csillaEl.videoHeight || csillaEl.naturalHeight || 1) / (csillaEl.videoWidth || csillaEl.naturalWidth || 1);
+      const ch = Math.round(cw * ratio);
+      const cx = W - cw - 12;
+      const cy = H - ch - 12;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 12;
+      ctx.drawImage(csillaEl, cx, cy, cw, ch);
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cx, cy, cw, ch);
+      ctx.restore();
+    }
+
+    const url = c.toDataURL('image/jpeg', 0.92);
+    document.getElementById('csillaSelfieImg').src = url;
+    document.getElementById('csillaSelfieDownload').href = url;
+    document.getElementById('csillaSelfieModal').style.display = 'flex';
+  };
+})();
+</script>
+
+
+<!-- CSILLA VIZUALIS REAKCIOK -->
+<style>
+@keyframes csillaPop {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+  20% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+  80% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+}
+#csillaReaction {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  font-size: 96px;
+  pointer-events: none;
+  z-index: 10001;
+  display: none;
+  filter: drop-shadow(0 8px 20px rgba(0,0,0,0.65));
+}
+</style>
+<div id="csillaReaction"></div>
+<script>
+(function(){
+  const rules = [
+    { re: /😂|🤣|😄|haha|hehe|vicces|nevet|röhög|poén/i, emoji: '😂' },
+    { re: /❤️|😘|😍|💕|puszi|szeret|imád|drága|édes|cuki|gyönyörű|szép/i, emoji: '😘' },
+    { re: /😮|😱|🤯|wow|azta|hűha|komoly|tényleg|meglep|durva|jé/i, emoji: '😮' },
+    { re: /👏|🎉|🥳|szuper|brávó|ügyes|király|gratulál|taps/i, emoji: '👏' },
+    { re: /😢|😭|😔|szomorú|sajnál|bánt|kár/i, emoji: '🥺' },
+    { re: /😠|😡|😤|mérges|dühös|rossz|ejnye|ne már/i, emoji: '😤' }
+  ];
+
+  let lastText = '';
+  function showReaction(emoji) {
+    const el = document.getElementById('csillaReaction');
+    if (!el) return;
+    el.textContent = emoji;
+    el.style.display = 'block';
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = 'csillaPop 2.8s ease-out forwards';
+    setTimeout(() => { el.style.display = 'none'; }, 2850);
+  }
+
+  // Figyeli a chat utolso uzenetet es ha uj valasz jon, feldobja a reakciot
+  const observer = new MutationObserver(() => {
+    const msgs = document.querySelectorAll('.msg.bot, .bot, [data-role="assistant"], .message');
+    if (!msgs.length) return;
+    const last = msgs[msgs.length - 1];
+    const txt = (last.textContent || '').trim();
+    if (!txt || txt === lastText) return;
+    lastText = txt;
+    for (const r of rules) {
+      if (r.re.test(txt)) {
+        showReaction(r.emoji);
+        break;
+      }
+    }
+  });
+
+  window.addEventListener('load', () => {
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
+
+<!-- CSILLA HOSSZU TAVU MEMORIA -->
+<button id="csillaMemBtn" title="Csilla emlékezete (Rólad szóló tények)" style="position:fixed;top:170px;right:14px;z-index:9999;background:rgba(0,0,0,0.65);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">🧠</button>
+<div id="csillaMemModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:10002;display:none;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1f2937;color:#fff;padding:18px;border-radius:12px;width:100%;max-width:420px;border:1px solid rgba(255,255,255,0.2);box-shadow:0 10px 30px rgba(0,0,0,0.6);">
+    <h3 style="margin:0 0 8px 0;font-size:18px;">🧠 Csilla emlékezete rólad</h3>
+    <p style="margin:0 0 10px 0;font-size:13px;color:#d1d5db;">Írd ide a fontos dolgokat (neved, kutyád, kedvenc ételed, stb.). Csilla minden beszélgetésnél emlékezni fog ezekre!</p>
+    <textarea id="csillaMemText" rows="6" style="width:100%;box-sizing:border-box;background:#111827;color:#fff;border:1px solid #374151;border-radius:8px;padding:10px;font-size:14px;resize:vertical;" placeholder="Pl. A nevem Csaba. Van egy Walter nevű kutyám. Budapesten élek."></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+      <button onclick="document.getElementById('csillaMemModal').style.display='none'" style="padding:8px 14px;background:#374151;color:#fff;border:none;border-radius:8px;cursor:pointer;">Mégse</button>
+      <button id="csillaMemSave" style="padding:8px 16px;background:#e11d48;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">💾 Mentés</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const btn = document.getElementById('csillaMemBtn');
+  const modal = document.getElementById('csillaMemModal');
+  const txt = document.getElementById('csillaMemText');
+  const save = document.getElementById('csillaMemSave');
+
+  btn.onclick = () => {
+    txt.value = localStorage.getItem('csilla_memory') || '';
+    modal.style.display = 'flex';
+  };
+  save.onclick = () => {
+    localStorage.setItem('csilla_memory', txt.value.trim());
+    modal.style.display = 'none';
+  };
+})();
+</script>
+
+
+<!-- CSILLA HANGEFFEKTEK -->
+<button id="csillaSoundBtn" title="Hangeffektek ki/be" style="position:fixed;top:222px;right:14px;z-index:9999;background:rgba(0,0,0,0.65);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">🔊</button>
+<script>
+(function(){
+  const btn = document.getElementById('csillaSoundBtn');
+  let enabled = localStorage.getItem('csilla_sound') !== 'off';
+  btn.textContent = enabled ? '🔊' : '🔇';
+
+  btn.onclick = () => {
+    enabled = !enabled;
+    localStorage.setItem('csilla_sound', enabled ? 'on' : 'off');
+    btn.textContent = enabled ? '🔊' : '🔇';
+    if (enabled) playChime();
+  };
+
+  function playChime() {
+    if (!enabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14); // A5
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.45);
+    } catch(e) {}
+  }
+
+  let lastMsg = '';
+  const obs = new MutationObserver(() => {
+    const msgs = document.querySelectorAll('.msg.bot, .bot, [data-role="assistant"], .message');
+    if (!msgs.length) return;
+    const txt = (msgs[msgs.length - 1].textContent || '').trim();
+    if (!txt || txt === lastMsg) return;
+    lastMsg = txt;
+    playChime();
+  });
+
+  window.addEventListener('load', () => {
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
+
+<!-- CSILLA KARAKTERGENERATOR (POLLINATIONS.AI) -->
+<button id="csillaCharBtn" title="Karakterválasztó (Pollinations.ai)" style="position:fixed;top:274px;right:14px;z-index:9999;background:rgba(0,0,0,0.65);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">🎭</button>
+<div id="csillaCharModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:10003;display:none;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1f2937;color:#fff;padding:18px;border-radius:12px;width:100%;max-width:420px;border:1px solid rgba(255,255,255,0.2);box-shadow:0 10px 30px rgba(0,0,0,0.6);">
+    <h3 style="margin:0 0 6px 0;font-size:18px;">🎭 AI Karakterválasztó</h3>
+    <p style="margin:0 0 12px 0;font-size:13px;color:#d1d5db;">Válassz egy karaktert — a program magától legenerálja a képét!</p>
+    <div id="csillaCharList" style="display:flex;flex-direction:column;gap:8px;">
+      <button class="cchar-opt" data-name="Csilla" data-prompt="realistic portrait of a gorgeous blonde Hungarian woman smiling warmly, soft natural window lighting, cozy home background, photorealistic, high quality" style="padding:10px;background:#374151;color:#fff;border:1px solid #4b5563;border-radius:8px;cursor:pointer;text-align:left;font-size:14px;">👱‍♀️ <b>Csilla</b> — Szőke, kedves, romantikus</button>
+      <button class="cchar-opt" data-name="Laura" data-prompt="realistic portrait of a beautiful brunette woman with long brown wavy hair, warm smile, stylish casual sweater, soft evening cafe lighting, photorealistic" style="padding:10px;background:#374151;color:#fff;border:1px solid #4b5563;border-radius:8px;cursor:pointer;text-align:left;font-size:14px;">👩 <b>Laura</b> — Barna hajú, elegáns, figyelmes</button>
+      <button class="cchar-opt" data-name="Petra" data-prompt="realistic portrait of a stunning redhead woman with green eyes, playful confident smirk, cozy sunlit apartment, photorealistic, high detail" style="padding:10px;background:#374151;color:#fff;border:1px solid #4b5563;border-radius:8px;cursor:pointer;text-align:left;font-size:14px;">👩‍🦰 <b>Petra</b> — Vörös hajú, vagány, csipkelődő</button>
+      <button class="cchar-opt" data-name="Nóra" data-prompt="realistic portrait of an attractive woman with sleek black hair and dark eyes, gentle mysterious smile, warm indoor ambient lighting, photorealistic" style="padding:10px;background:#374151;color:#fff;border:1px solid #4b5563;border-radius:8px;cursor:pointer;text-align:left;font-size:14px;">🖤 <b>Nóra</b> — Fekete hajú, titokzatos, szenvedélyes</button>
+      <button class="cchar-opt" data-name="Mia" data-prompt="realistic portrait of a cute young woman with pastel pink hair, joyful energetic smile, soft neon cyberpunk bedroom glow, photorealistic" style="padding:10px;background:#374151;color:#fff;border:1px solid #4b5563;border-radius:8px;cursor:pointer;text-align:left;font-size:14px;">💗 <b>Mia</b> — Rózsaszín hajú, vidám, játékos</button>
+    </div>
+    <div id="csillaCharStatus" style="margin-top:10px;font-size:13px;color:#fbbf24;min-height:18px;text-align:center;"></div>
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:12px;">
+      <button id="csillaCharReset" style="padding:8px 12px;background:#4b5563;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;">↩️ Eredeti</button>
+      <button onclick="document.getElementById('csillaCharModal').style.display='none'" style="padding:8px 14px;background:#e11d48;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;">Bezár</button>
+    </div>
+  </div>
+</div>
+<img id="csillaGenBg" style="display:none;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;" alt="">
+<script>
+(function(){
+  const btn = document.getElementById('csillaCharBtn');
+  const modal = document.getElementById('csillaCharModal');
+  const status = document.getElementById('csillaCharStatus');
+  const resetBtn = document.getElementById('csillaCharReset');
+  const genBg = document.getElementById('csillaGenBg');
+
+  function applyCharImage(url) {
+    // Ha van fő háttér/avatar img vagy video, fölé tesszük az új generált képet
+    genBg.src = url;
+    genBg.style.display = 'block';
+    document.querySelectorAll('img, video').forEach(el => {
+      if (el.id !== 'csillaGenBg' && el.offsetWidth > 150 && el.offsetHeight > 150) {
+        el.dataset.prevOpacity = el.dataset.prevOpacity || el.style.opacity || '1';
+        el.style.opacity = '0';
+      }
+    });
+  }
+
+  function resetChar() {
+    localStorage.removeItem('csilla_gen_img');
+    genBg.style.display = 'none';
+    genBg.src = '';
+    document.querySelectorAll('img, video').forEach(el => {
+      if (el.id !== 'csillaGenBg' && el.dataset.prevOpacity !== undefined) {
+        el.style.opacity = el.dataset.prevOpacity;
+      }
+    });
+    status.textContent = 'Visszaállítva az eredeti Csillára!';
+  }
+
+  const saved = localStorage.getItem('csilla_gen_img');
+  if (saved) applyCharImage(saved);
+
+  btn.onclick = () => {
+    status.textContent = '';
+    modal.style.display = 'flex';
+  };
+
+  resetBtn.onclick = resetChar;
+
+  document.querySelectorAll('.cchar-opt').forEach(opt => {
+    opt.onclick = () => {
+      const name = opt.dataset.name;
+      const prompt = encodeURIComponent(opt.dataset.prompt);
+      const seed = Math.floor(Math.random() * 999999);
+      const url = `https://image.pollinations.ai/prompt/${prompt}?width=768&height=1024&seed=${seed}&nologo=true`;
+      status.textContent = `⏳ ${name} képének generálása... (pár mp)`;
+
+      const testImg = new Image();
+      testImg.onload = () => {
+        localStorage.setItem('csilla_gen_img', url);
+        applyCharImage(url);
+        status.textContent = `✅ ${name} elkészült!`;
+        setTimeout(() => { modal.style.display = 'none'; }, 700);
+      };
+      testImg.onerror = () => {
+        status.textContent = '❌ Hiba a generáláskor, próbáld újra!';
+      };
+      testImg.src = url;
+    };
+  });
+})();
+</script>
+
+</body>
+</html>
+

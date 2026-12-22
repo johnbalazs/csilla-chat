@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Csillának az oldala ✨</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #ffe6f2 0%, #ffb3d9 45%, #ff80bf 100%);
+      color: #4a0026;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px 40px;
+      overflow-x: hidden;
+    }
+    .page-layout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      max-width: 1100px;
+      width: 100%;
+    }
+    /* Oldalsó jelmagyarázó videó sáv */
+    .side-guide {
+      width: 240px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 10px 26px rgba(179, 0, 89, 0.16);
+      border: 2px solid #ffb3d9;
+      text-align: center;
+    }
+    .side-guide h2 {
+      font-size: 1.05rem;
+      color: #cc0066;
+      margin-bottom: 10px;
+    }
+    .side-guide video {
+      width: 100%;
+      border-radius: 14px;
+      border: 2px solid #ff80bf;
+      background: #000;
+      display: block;
+    }
+    .side-guide p {
+      font-size: 0.82rem;
+      color: #660033;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+    /* Középső fő kártya */
+    .card-main {
+      max-width: 440px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      padding: 26px 18px 28px;
+      box-shadow: 0 12px 32px rgba(179, 0, 89, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      text-align: center;
+    }
+    .avatar-wrap {
+      width: 116px;
+      height: 116px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, #ff1a8c, #ff80bf, #ffd6eb);
+      box-shadow: 0 6px 18px rgba(255, 26, 140, 0.35);
+    }
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #ffe6f2;
+    }
+    h1 {
+      font-size: 1.9rem;
+      color: #cc0066;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 0.96rem;
+      color: #660033;
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+    .video-box {
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid #ff80bf;
+      box-shadow: 0 8px 22px rgba(204, 0, 102, 0.2);
+      background: #000;
+    }
+    .video-box video {
+      width: 100%;
+      display: block;
+    }
+    .cta-btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      margin: 14px 0 20px;
+      background: linear-gradient(90deg, #ff1a8c, #ff4da6, #ff1a8c);
+      color: #fff;
+      text-decoration: none;
+      font-size: 1.15rem;
+      font-weight: bold;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(255, 26, 140, 0.4);
+    }
+    .features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 14px;
+    }
+    .feat {
+      background: #fff0f6;
+      border: 1px solid #ffb3d9;
+      border-radius: 16px;
+      padding: 12px;
+      font-size: 0.86rem;
+      line-height: 1.35;
+      color: #59002d;
+    }
+    .feat strong {
+      display: block;
+      color: #cc0066;
+      margin-bottom: 4px;
+      font-size: 0.94rem;
+    }
+  </style>
+</head>
+<body>
+<div id="age-gate" style="position:fixed;inset:0;background:rgba(255,240,245,0.97);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif;">
+  <div style="background:#fff;border:2px solid #f472b6;border-radius:20px;max-width:380px;width:100%;padding:24px;text-align:center;">
+    <h2 style="margin:0 0 10px;color:#db2777;">18 éven felülieknek</h2>
+    <label style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;">
+      <input type="checkbox" id="age-check">
+      <span>Elmúltam 18 éves</span>
+    </label>
+    <button id="age-enter" disabled style="width:100%;padding:12px;border:none;border-radius:12px;background:#f9a8d4;color:#fff;font-weight:bold;">Belépés</button>
+  </div>
+</div>
+<script>
+(() => {
+  const gate = document.getElementById('age-gate');
+  const check = document.getElementById('age-check');
+  const btn = document.getElementById('age-enter');
+  if (localStorage.getItem('csilla_18plus') === 'yes') { gate.style.display = 'none'; return; }
+  check.addEventListener('change', () => { btn.disabled = !check.checked; btn.style.background = check.checked ? '#db2777' : '#f9a8d4'; });
+  btn.addEventListener('click', () => { if (!check.checked) return; localStorage.setItem('csilla_18plus', 'yes'); gate.style.display = 'none'; });
+})();
+</script>
+
+  <div class="page-layout">
+    <!-- Bal/oldalsó sáv: Jelmagyarázat videó -->
+    <aside class="side-guide">
+      <h2>🎥 Jelmagyarázat</h2>
+      <video src="jelmagyarazat.mp4" autoplay loop muted playsinline controls></video>
+      <p>Koppints a videóra a hang bekapcsolásához!</p>
+    </aside>
+
+    <!-- Középső fő rész: Eredeti oldal + Csilla arca + régi alap videó -->
+    <main class="card-main">
+      <div class="avatar-wrap">
+        <img src="csilla_arca.jpg" alt="Csilla" class="avatar">
+      </div>
+      <h1>Csilla ✨</h1>
+      <p class="subtitle">Beszélgess, flörtölj, öltöztesd át, vagy mutasd meg magad neki – itt vár rád!</p>
+
+      <div class="video-box">
+        <video src="alapmp4.mp4" autoplay loop muted playsinline controls></video>
+      </div>
+
+      <a href="csilla_chat.html" class="cta-btn">💬 Beszélgetek Csillával most →</a>
+
+      <div class="features">
+        <div class="feat">
+          <strong>🧠 Agy</strong>
+          Állítsd be Csilla személyiségét és emlékeit!
+        </div>
+        <div class="feat">
+          <strong>👗 Ruhatár</strong>
+          Öltöztesd át egy koppintással, válassz hangulatot!
+        </div>
+        <div class="feat">
+          <strong>📸 Fényképező</strong>
+          Küldj képet vagy mutasd meg magad kamerán!
+        </div>
+        <div class="feat">
+          <strong>🎭 Karakterek</strong>
+          Válts stílust vagy fedezz fel új hangulatokat!
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
